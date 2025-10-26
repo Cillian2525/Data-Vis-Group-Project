@@ -1,0 +1,228 @@
+---
+title: "Group I - ST302"
+authors: Group I Members
+date: "2025-04-30"
+output:
+  html_document:
+    code_folding: hide
+  pdf_document: default
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+**Introduction Group I**\
+**Sorin Bivol:**\
+Introduction to the gradMS dataset: The gradMS dataset is a longitudinal
+dataset from 2010-2019 regarding the weekly salaries for graduates with
+a NFQ level 8 (Honours Bachelor's Degree) in the fields of Natural
+Sciences, Maths and Stats. The dataset provides us with data regarding
+graduation year, gender, field of study, NFQ Level, years Since
+graduation, weekly salary (in euros) and the statistic.
+
+**Research Questions:**\
+***Q1*****:**How do earnings evolve over time for graduates in Natural
+Sciences, Maths, and Stats and how is this progression affected by
+gender? 
+
+**The goal** is to analyse trends in graduate earnings and look
+into the role of gender in salary progression. The findings are
+important for topics such as career planning and gender equity.
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+load("data/gradMS.Rdata") #gradMS dataset 
+#Libraries -> 
+library(tidyverse)
+library(dplyr)
+library(ggplot2)
+library(viridis)
+library(plotly)
+```
+
+**Conor Foran:** We had to do some data adjustments in this section to
+prepare our dataset for analysis of our two research questions. Firstly,
+I removed all the NA’s from our gradMS dataset to clean our dataset.
+There were 702 NA’s removed using na.omit function.I then used filter
+function to concise our dataset to suit the questions we were analysing.
+
+```{r}
+names(gradMS)[names(gradMS) == "."] <- "Weekly Salary euros"
+grad_filter <- gradMS |>
+  filter(Years.Since.Graduation %in% c(1,5,10)) |>
+  na.omit()  #cleaned data for 1,5 and 10 years
+p25_data <- grad_filter |>
+  filter(Statistic == "P25 Earnings of Graduates")
+p50_data <- grad_filter |>
+  filter(Statistic == "P50 Earnings of Graduates")
+p75_data <- grad_filter |>
+  filter(Statistic == "P75 Earnings of Graduates")
+gender_median <- gradMS |>
+  filter(Statistic == "P50 Earnings of Graduates",
+         Gender %in% c("Male", "Female"))|>
+  na.omit() #median data for both gender groups all years
+faceted_data <- grad_filter %>%
+  filter(Statistic %in% c("P25 Earnings of Graduates", "P50 Earnings of Graduates", "P75 Earnings of Graduates"))
+# cleaned data with all percentiles for years 1,5 and 10
+faceted_data_gender <- grad_filter %>%
+  filter(Statistic %in% c("P25 Earnings of Graduates", "P50 Earnings of Graduates", "P75 Earnings of Graduates")) |>
+  filter(Gender %in% c("Male", "Female", "Other", "All Genders"))
+grad_year <- gradMS |>
+filter(Graduation.Year %in% c("2010","2014","2018")) |>
+na.omit()
+amount_of_nas <- nrow(gradMS) - nrow(grad_filter) # cleaned data with all percentiles for all gender groups for years 1,5 and 10
+```
+
+**Sorin:** This interactive line plot shows how weekly salaries change
+as graduates gain experience for the 25th percentile, 50th percentile
+and 75th percentile. The best fit lines (dashed) show salary growth
+patterns.
+
+```{r fig.cap="line plot on salary progression for p25, p50 and p75 with lines of best fit for each", message=FALSE, warning=FALSE, paged.print=FALSE}
+names(gradMS)[names(gradMS) == "."] <- "Weekly Salary euros"
+p25_data1 <- p25_data |> mutate(combinedStat = "p25")
+p50_data2 <- p50_data %>% mutate(combinedStat = "p50")
+p75_data3 <- p75_data %>% mutate(combinedStat = "p75")
+combinedStatsData <- bind_rows(p25_data1, p50_data2, p75_data3)
+  g <- ggplot(combinedStatsData, aes(x = Years.Since.Graduation, 
+                        y = `Weekly Salary euros`, color = combinedStat)) +
+  facet_wrap(~ Field.of.Study) +
+  stat_summary(fun = mean, geom = "line", size = 2) +
+  stat_smooth(data = p25_data, aes(x = Years.Since.Graduation, y = `Weekly Salary euros`), 
+              method = "lm", se = FALSE, linewidth = 1, color = "red", linetype = "dashed", alpha = 0.5) +
+  stat_smooth(data = p50_data, aes(x = Years.Since.Graduation, y = `Weekly Salary euros`), 
+              method = "lm", se = FALSE, linewidth = 1, color = "red", linetype = "dashed", alpha = 0.5) +
+  stat_smooth(data = p75_data, aes(x = Years.Since.Graduation, y = `Weekly Salary euros`), 
+              method = "lm", se = FALSE, linewidth = 1, color = "red", linetype = "dashed", alpha = 0.5) +
+  labs(
+    title = "Salary Progression in Natural Sciences, Maths and Stats",
+    color = "Legends"
+  ) +
+  scale_color_viridis_d(option = "D")
+ggplotly(g)
+```
+
+**Sorin :** Salary increases steadily as the graduates get more
+experience. Salary ranges increase over time from 315-615 at year 1 to
+800-1350 at year 10 shows that there is a bigger difference in salary
+variation among 10+ years of experience. Predicted weekly salary for
+someone that just graduated for the combined percentiles is €419.221.On
+average for the combined percentiles the weekly salary increases by
+€67.38 for each additional year since graduation. Used Viridis option D
+because its color blind friendly and it has a clear difference between
+high and low. **Conor Foran:**
+
+```{r fig.cap="Boxplot showing the Earnings of Graduates 25th, 50th and 75th percentile for the years 2010, 2014 and 2018"}
+ggplot(grad_year, aes(x=Years.Since.Graduation, y = `Weekly Salary euros`, color = Statistic)) +
+geom_boxplot() +
+facet_wrap(~ Graduation.Year) +
+labs(
+title = "Earnings of Graduates Over Time",
+subtitle = "P25, P50, P75 for Natural Sciences, Mathematics and Statistics (Level 8)",
+x = "Years Since Graduation",
+y = "Earnings (€)",
+color = "Percentile")
+```
+
+The 50th and 75th percentile earnings increase quicker than the 25th
+percentile showing a clear trend.Graduates from 2010 have data for 7
+years post graduation where 2014 and 2018 have data for 2 and 5 years.
+This could be due to missing data or timing of data collection.
+
+**Cillian Hegarty:**
+
+```{r fig.cap="Bar chart showing median (P50) weekly salary growth over 1, 5, and 10 years since graduation, across across the fields of Natural Sciences, Mathematics, and Statistics."}
+# filtering data for the necessary years (1, 5, 10) and only for the "P50 Earnings of Graduates"
+salary_growth_field <- grad_filter %>%
+  filter(Statistic == "P50 Earnings of Graduates")
+# Plotting the bar chart
+ggplot(salary_growth_field, aes(x = factor(Years.Since.Graduation), y = `Weekly Salary euros` , fill = Field.of.Study)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(
+    title = "Median Salary Growth Over Time",
+    x = "Years Since Graduation",
+    y = "Salary (P50 Earnings)",
+    fill = "Field of Study"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    plot.title = element_text(hjust = 0.5)
+  ) 
+```
+
+This bar chart displays the progression of median weekly earnings (P50)
+among graduates in Natural Sciences, Mathematics and Statistics over 1,
+5 and 10 years since graduation. Each bar represents the median salary
+for that year, and we can see that there's a clear upward trend. After
+one year working, graduates earn approximately €600 per week, which
+rises to €850 after five years and almost €1100 after 10 years. This
+represents over an 80% increase from the initial year one earnings.
+
+The trend shows a long term earning potential in these fields and
+highlights the impact of experience on salary growth. This pattern not
+only shows financial growth over time but also a smooth and stable
+earnings trajectory. This consistent progression may appeal to graduates
+who are looking for both professional advancement an financial
+stability.
+
+**Jordan Boles**
+
+```{r fig.cap="Line plot showing the median salary progression by gender over time, based on years since graduation."}
+# Line plot: Median salary progression by gender (using adjusted data)
+ggplot(gender_median, aes(x = Years.Since.Graduation,
+                          y = `Weekly Salary euros`,
+                          color = Gender)) +
+  stat_summary(fun = mean, geom = "line") +
+  stat_summary(fun = mean, geom = "point") +
+  labs(
+    title = "Median Salary Progression by Gender",
+    x = "Years Since Graduation",
+    y = "Weekly Salary (Euros)"
+  ) +
+  
+  theme_minimal()
+```
+
+This line plot shows how median weekly salaries (P50) progress over time
+for male and female graduates. The x-axis represents the number of years
+since graduation and the y-axis displays the corresponding weekly salary
+in euros (median). From this plot, we can observe that both male and
+female graduates experience upward trends in salary down the years.
+However, there is a visible gender pay gap which widens as the years go
+on, with male graduates earning more on average than female graduates
+each year.
+
+**Jordan/Cillian Conclusion:**
+
+**Our goal** was to analyse trends in graduate earnings and investigate
+the role of gender in salary progression. We achieved this by examining
+how earnings evolve over time and exploring the gender pay gap. **Salary
+Growth Over Time**: Median weekly salaries consistently increase as
+graduates gain more years of experience. This was clearly seen in the
+bar chart comparing earnings at 1, 5, and 10 years post-graduation. It
+confirms that a degree in these fields leads to strong long-term earning
+potential. **Field of Study Comparison:** While all fields show salary
+growth, there are variations in the rate and level of increase depending
+on the specific area of study. This may reflect different industry
+demands or roles available in each sub-discipline. **Gender Pay Gap:**
+The line plot comparing male and female graduates revealed that while
+both groups see rising earnings, a consistent and widening gender pay
+gap exists. Male graduates earn more on average than female graduates at
+every stage and the disparity grows with time.
+
+These insights highlight key issues for career planning and underscore
+the importance of addressing gender-based disparities through informed
+policy and structural changes in STEM-related sectors.
+
+I, Jordan, had primary responsibility for the material in plot 4 and for
+the conclusion with Cillian.
+
+I, Sorin had primary responsibility for the github, introduction and the
+first plot (interactive line plot).
+
+I, Conor had primary responsibility for adjusting data to better suit
+our questions and producing boxplot.
+
+I, Cillian, had primary responsibility for the material in plot 3 and
+for the conclusion with Jordan.
